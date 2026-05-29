@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>标签页分类助手</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app__header">
+        <div>
+          <p class="eyebrow">Chrome 标签组管理</p>
+          <h1>标签页分类助手</h1>
+        </div>
+        <div class="header-actions">
+          <button id="collapseGroupsButton" type="button" class="ghost-button">折叠其他分组</button>
+          <button id="groupTabsButton" class="primary-button">同步到标签组</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="panel__title">
+          <h2>新建分类</h2>
+          <label class="switch">
+            <input id="autoSyncToggle" type="checkbox" />
+            <span>自动同步标签组</span>
+          </label>
+        </div>
+        <form id="categoryForm" class="create-form">
+          <input
+            id="categoryInput"
+            type="text"
+            placeholder="例如：工作、学习、娱乐"
+            maxlength="20"
+            autocomplete="off"
+          />
+          <select id="categoryColorInput" class="color-select" aria-label="分类颜色"></select>
+          <button type="submit" class="primary-button">创建</button>
+        </form>
+        <p id="message" class="message" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
+        <div class="panel__title">
+          <h2>分类列表</h2>
+          <span id="categoryCount" class="badge">0</span>
+        </div>
+        <p class="panel__hint">分类颜色会直接映射到 Chrome 标签组颜色，也可拖动分类卡片调整顺序。</p>
+        <div id="uncategorizedDropZone" class="uncategorized-dropzone">
+          拖到这里可取消分类
+        </div>
+        <div id="categoryList" class="category-list empty-state">
+          暂无分类，先创建一个分类再为标签页分配。
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__title">
+          <h2>分栏拖拽看板</h2>
+          <span class="badge badge--muted">直接拖拽归类</span>
+        </div>
+        <p class="panel__hint">把标签页拖到目标分栏即可自动归类，拖回“未分类”列即可取消分类。</p>
+        <div id="boardView" class="board-view empty-state">创建分类后即可使用分栏拖拽。</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__title">
+          <h2>当前窗口标签页</h2>
+          <span id="tabCount" class="badge">0</span>
+        </div>
+        <div class="tab-toolbar">
+          <p class="panel__hint">支持多选后批量拖拽到分类，也可继续使用右侧下拉框手动选择。</p>
+          <div class="tab-toolbar__actions">
+            <span id="selectedCount" class="badge badge--muted">已选 0</span>
+            <button id="toggleSelectAllButton" type="button" class="ghost-button">全选</button>
+            <button id="invertSelectionButton" type="button" class="ghost-button">反选</button>
+            <button id="clearSelectionButton" type="button" class="ghost-button">清空选择</button>
+          </div>
+        </div>
+        <div id="tabList" class="tab-list empty-state">正在读取标签页...</div>
+      </section>
+    </main>
+
+    <template id="categoryTemplate">
+      <article class="category-card">
+        <div class="category-card__main">
+          <span class="category-color"></span>
+          <div>
+            <strong class="category-name"></strong>
+            <span class="category-meta"></span>
+          </div>
+        </div>
+        <div class="category-card__actions">
+          <select class="category-color-select" aria-label="分类颜色"></select>
+          <button class="ghost-button rename-button" type="button">重命名</button>
+          <button class="ghost-button danger-button delete-button" type="button">删除</button>
+        </div>
+      </article>
+    </template>
+
+    <template id="tabTemplate">
+      <article class="tab-row">
+        <label class="tab-select-toggle">
+          <input class="tab-checkbox" type="checkbox" />
+        </label>
+        <img class="tab-icon" alt="" />
+        <div class="tab-row__info">
+          <strong class="tab-title"></strong>
+          <span class="tab-url"></span>
+        </div>
+        <label class="tab-row__select">
+          <span>分类</span>
+          <select class="tab-category-select"></select>
+        </label>
+      </article>
+    </template>
+
+    <template id="boardColumnTemplate">
+      <section class="board-column">
+        <div class="board-column__header">
+          <div class="board-column__title-wrap">
+            <span class="board-column__color"></span>
+            <strong class="board-column__title"></strong>
+          </div>
+          <span class="badge board-column__count">0</span>
+        </div>
+        <div class="board-column__list"></div>
+      </section>
+    </template>
+
+    <template id="boardTabTemplate">
+      <article class="board-tab-card">
+        <img class="board-tab-card__icon" alt="" />
+        <div class="board-tab-card__info">
+          <strong class="board-tab-card__title"></strong>
+          <span class="board-tab-card__url"></span>
+        </div>
+      </article>
+    </template>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

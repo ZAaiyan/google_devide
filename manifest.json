@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "标签页分类助手",
+  "description": "手动创建分类并为当前窗口标签页分配分类，支持按分类生成标签组。",
+  "version": "1.0.0",
+  "permissions": [
+    "storage",
+    "tabs",
+    "tabGroups"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "标签页分类助手"
+  }
+}
