@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>选择标签分类</title>
+    <link rel="stylesheet" href="new-tab-picker.css" />
+  </head>
+  <body>
+    <main class="picker">
+      <header class="picker__header">
+        <p class="picker__eyebrow">新标签页分类</p>
+        <h1>选择一个分类</h1>
+        <p id="tabInfo" class="picker__tab-info">正在读取新标签页信息...</p>
+      </header>
+
+      <section class="picker__section">
+        <div id="categoryChoices" class="choice-list empty-state">暂无可选分类，请先在主界面创建分类。</div>
+      </section>
+
+      <footer class="picker__footer">
+        <button id="keepUnclassifiedButton" type="button" class="ghost-button">保持未分类</button>
+      </footer>
+
+      <p id="message" class="picker__message" aria-live="polite"></p>
+    </main>
+
+    <template id="categoryChoiceTemplate">
+      <button class="choice-chip" type="button">
+        <span class="choice-chip__color"></span>
+        <span class="choice-chip__label"></span>
+      </button>
+    </template>
+
+    <script src="new-tab-picker.js"></script>
+  </body>
+</html>

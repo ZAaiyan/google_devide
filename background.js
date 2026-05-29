@@ -1,5 +1,8 @@
 const STORAGE_KEY = "tab_classifier_state";
 const GROUP_COLORS = ["blue", "green", "yellow", "pink", "purple", "cyan", "orange", "red", "grey"];
+const NEW_TAB_URL_PREFIXES = ["chrome://newtab", "edge://newtab", "about:newtab"];
+const WEB_URL_PREFIXES = ["http://", "https://"];
+const pickerPromptedTabIds = new Set();
 
 chrome.runtime.onInstalled.addListener(async () => {
   const state = await getState();
@@ -12,6 +15,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  pickerPromptedTabIds.delete(tabId);
   const state = await getState();
   if (!state.assignments[String(tabId)]) {
     return;
@@ -19,6 +23,22 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 
   delete state.assignments[String(tabId)];
   await saveState(state);
+});
+
+chrome.tabs.onCreated.addListener((tab) => {
+  maybeOpenCategoryPickerForTab(tab).catch((error) => {
+    console.error("打开新标签分类选择窗失败", error);
+  });
+});
+
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+  if (!changeInfo.url && !changeInfo.status) {
+    return;
+  }
+
+  maybeOpenCategoryPickerForTab(tab).catch((error) => {
+    console.error("更新标签页后打开分类选择窗失败", error);
+  });
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -33,6 +53,8 @@ async function handleMessage(message) {
   switch (message.type) {
     case "get-state":
       return getPopupState();
+    case "get-new-tab-picker-state":
+      return getNewTabPickerState(message.payload?.tabId);
     case "create-category":
       return createCategory(message.payload?.name, message.payload?.color);
     case "delete-category":
@@ -92,6 +114,24 @@ async function getPopupState() {
       groupId: typeof tab.groupId === "number" ? tab.groupId : -1,
       active: Boolean(tab.active)
     }))
+  };
+}
+
+async function getNewTabPickerState(tabId) {
+  if (!Number.isInteger(tabId)) {
+    throw new Error("缺少目标标签页");
+  }
+
+  const [state, tab] = await Promise.all([getState(), chrome.tabs.get(tabId)]);
+  return {
+    categories: state.categories || [],
+    assignment: state.assignments?.[String(tabId)] || null,
+    tab: {
+      id: tab.id,
+      title: tab.title || "新标签页",
+      url: tab.url || tab.pendingUrl || "chrome://newtab/",
+      windowId: tab.windowId
+    }
   };
 }
 
@@ -335,6 +375,31 @@ async function collapseOtherGroups() {
   return getPopupState();
 }
 
+async function maybeOpenCategoryPickerForTab(tab) {
+  if (!tab || typeof tab.id !== "number" || pickerPromptedTabIds.has(tab.id)) {
+    return;
+  }
+
+  if (!shouldPromptForTab(tab)) {
+    return;
+  }
+
+  const state = await getState();
+  if (!(state.categories || []).length) {
+    return;
+  }
+
+  pickerPromptedTabIds.add(tab.id);
+  const pickerUrl = chrome.runtime.getURL(`new-tab-picker.html?tabId=${tab.id}`);
+  await chrome.windows.create({
+    url: pickerUrl,
+    type: "popup",
+    width: 420,
+    height: 520,
+    focused: true
+  });
+}
+
 async function syncGroupsForCurrentWindow() {
   const [state, tabs] = await Promise.all([getState(), chrome.tabs.query({ currentWindow: true })]);
   const categories = state.categories || [];
@@ -377,6 +442,24 @@ async function ungroupTabs(tabIds) {
 function normalizeGroupColor(color) {
   const nextColor = String(color || "").trim();
   return GROUP_COLORS.includes(nextColor) ? nextColor : null;
+}
+
+function shouldPromptForTab(tab) {
+  return isBlankNewTab(tab) || isLinkOpenedTab(tab);
+}
+
+function isBlankNewTab(tab) {
+  const rawUrl = String(tab.pendingUrl || tab.url || "").toLowerCase();
+  return NEW_TAB_URL_PREFIXES.some((prefix) => rawUrl.startsWith(prefix));
+}
+
+function isLinkOpenedTab(tab) {
+  if (typeof tab.openerTabId !== "number") {
+    return false;
+  }
+
+  const rawUrl = String(tab.pendingUrl || tab.url || "").toLowerCase();
+  return WEB_URL_PREFIXES.some((prefix) => rawUrl.startsWith(prefix));
 }
 
 async function getState() {
