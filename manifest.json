@@ -6,8 +6,7 @@
   "permissions": [
     "storage",
     "tabs",
-    "tabGroups",
-    "windows"
+    "tabGroups"
   ],
   "background": {
     "service_worker": "background.js"
